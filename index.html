@@ -2,1067 +2,1047 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>十四張轉乘「綠5」即時推估助手 | Taipei Metro & Bus Cascade Planner</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
-          },
-          colors: {
-            mrtRed: '#E3002C',
-            mrtGreen: '#008659',
-            mrtYellow: '#F5B800',
-            busEmerald: '#059669',
-          }
-        }
-      }
-    }
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>綠5 轉乘計算機 | 台大醫院 → 十四張</title>
   <style>
-    html {
-      font-size: 18px;
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273449;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --red: #e3002c;
+      --green: #008659;
+      --yellow: #ffdb00;
+      --yellow-text: #1e293b;
+      --bus: #22c55e;
+      --accent: #38bdf8;
+      --ok-bg: rgba(34, 197, 94, 0.15);
+      --ok-border: #22c55e;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --warn-border: #f59e0b;
+      --bad-bg: rgba(239, 68, 68, 0.15);
+      --bad-border: #ef4444;
     }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', 'Noto Sans TC', sans-serif;
-      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      max-width: 540px;
+      margin: 0 auto;
+      padding-bottom: 60px;
     }
-    .tabular-nums {
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .icon-btn:hover { background: var(--card-2); }
+
+    .checkpoint-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .mode-btn {
+      background: rgba(15, 23, 42, 0.4);
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 10px 8px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+    .mode-btn.span-2 {
+      grid-column: span 2;
+    }
+    .mode-btn:hover {
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .primary-btn {
+      flex: 1;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    }
+    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .demo-btn {
+      background: var(--card);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .verdict-card {
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+    .verdict-card.ok { background: var(--ok-bg); border-color: var(--ok-border); }
+    .verdict-card.warn { background: var(--warn-bg); border-color: var(--warn-border); }
+    .verdict-card.bad { background: var(--bad-bg); border-color: var(--bad-border); }
+
+    .verdict-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .verdict-sub {
+      font-size: 0.92rem;
+      color: #e2e8f0;
+    }
+    .verdict-meta {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .pill {
+      background: rgba(15, 23, 42, 0.6);
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 18px 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .timeline {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .step {
+      display: grid;
+      grid-template-columns: 56px 20px 1fr;
+      gap: 10px;
+      padding-bottom: 14px;
+      position: relative;
+    }
+    .step:last-child { padding-bottom: 0; }
+    .step-time {
       font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--text);
+      text-align: right;
     }
-    /* Custom subtle scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    .step-dot-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+    .line {
+      width: 2px;
+      flex: 1;
+      background: var(--border);
+      margin-top: 4px;
+      min-height: 20px;
+    }
+    .step:last-child .line { display: none; }
+    .dot.walk { background: var(--muted); }
+    .dot.red { background: var(--red); }
+    .dot.green { background: var(--green); }
+    .dot.yellow { background: var(--yellow); }
+    .dot.bus { background: var(--bus); }
+
+    .step-content h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .badge.red { background: var(--red); color: #fff; }
+    .badge.green { background: var(--green); color: #fff; }
+    .badge.yellow { background: var(--yellow); color: var(--yellow-text); }
+    .badge.bus { background: var(--bus); color: #0f172a; }
+    .badge.live { background: rgba(56, 189, 248, 0.2); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge.est { background: rgba(148, 163, 184, 0.2); color: var(--muted); }
+
+    .step-detail {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .wait-highlight {
+      color: #fbbf24;
+      font-weight: 600;
+    }
+
+    .bus-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bus-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .bus-card.recommended {
+      border-color: var(--bus);
+      background: rgba(34, 197, 94, 0.08);
+    }
+    .bus-dir { font-weight: 700; font-size: 0.95rem; }
+    .bus-stop { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .bus-eta { text-align: right; flex-shrink: 0; }
+    .bus-eta .mins { font-size: 1.15rem; font-weight: 800; color: var(--bus); }
+    .bus-eta .gap { font-size: 0.8rem; color: var(--muted); }
+
+    .dir-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .dir-tab {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .dir-tab.active {
+      border-color: var(--bus);
+      color: var(--text);
+      background: rgba(34, 197, 94, 0.15);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 { font-size: 1.1rem; margin-bottom: 12px; }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.6);
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .hint a { color: var(--accent); }
+    .status-bar {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 16px;
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-emerald-500 selection:text-white">
-
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
-    <div class="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-11 h-11 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/50 font-black text-white text-base">
-          綠5
-        </div>
-        <div class="min-w-0">
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight truncate">十四張轉乘綠5推估</h1>
-          <p class="text-xs sm:text-sm text-slate-300 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
-            <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              智慧班距即時推估
-            </span>
-            <span>•</span>
-            <span id="liveClock" class="tabular-nums font-mono text-slate-200 font-semibold">--:--:--</span>
-          </p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="btnRefreshData" title="重新抓取/刷新班次" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 transition border border-slate-700/70">
-          <svg id="refreshIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-        </button>
-        <button id="btnToggleSettings" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-sm font-bold text-slate-100 transition border border-slate-700/70 flex items-center gap-1.5">
-          <svg class="w-5 h-5 text-slate-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <span>設定 / TDX</span>
-        </button>
-      </div>
-    </div>
+<body>
+  <header>
+    <h1>🚌 綠5 轉乘計算機</h1>
+    <button class="icon-btn" id="openSettingsBtn">⚙️ 設定 / TDX</button>
   </header>
 
-  <main class="max-w-xl mx-auto px-4 pt-4 pb-24 space-y-5">
+  <div class="checkpoint-label">📍 選擇目前所在位置（點擊即重算）</div>
+  <div class="mode-switch">
+    <button class="mode-btn" data-mode="office">🏢 離開辦公室</button>
+    <button class="mode-btn active" data-mode="ntuh">🔴 台大醫院 (上紅線)</button>
+    <button class="mode-btn" data-mode="cks">🟢 中正紀念堂 (綠線月台)</button>
+    <button class="mode-btn" data-mode="dpl">🟡 大坪林 (環狀線月台)</button>
+    <button class="mode-btn span-2" data-mode="ssz">🚶 十四張捷運站 (剛下車出站)</button>
+  </div>
 
-    <!-- Toast / Notification Banner -->
-    <div id="toastBanner" class="hidden rounded-2xl px-4 py-3.5 text-sm font-semibold bg-slate-800 border border-slate-700 text-slate-100 shadow-lg flex items-center justify-between">
-      <span id="toastMessage">訊息</span>
-      <button onclick="document.getElementById('toastBanner').classList.add('hidden')" class="text-slate-300 hover:text-white ml-3 text-base p-1">✕</button>
+  <div class="actions">
+    <button class="primary-btn" id="checkBtn">🔄 即時計算 (TDX)</button>
+    <button class="demo-btn" id="demoBtn">✨ 模擬測試</button>
+  </div>
+
+  <div id="verdictContainer"></div>
+
+  <div class="section-title">
+    <span>預估轉乘時間軸</span>
+    <span id="totalTimeBadge" style="color: var(--accent);"></span>
+  </div>
+  <div class="timeline" id="timelineContainer">
+    <div style="color: var(--muted); font-size: 0.9rem; text-align: center; padding: 12px 0;">
+      點擊「即時計算 (TDX)」抓取台北捷運、環狀線與綠5即時動態，<br/>或按「模擬測試」預覽計算邏輯。
     </div>
+  </div>
 
-    <!-- Collapsible Settings & TDX API Configuration Drawer -->
-    <section id="settingsPanel" class="hidden rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 space-y-5 shadow-xl">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <div>
-          <h2 class="text-lg font-bold text-white">步行時間與即時資料源設定</h2>
-          <p class="text-sm text-slate-300 mt-0.5">自訂個人腳程與 TDX 運輸資料流通服務平台金鑰</p>
-        </div>
-        <button id="btnCloseSettings" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 hover:text-white text-sm font-semibold">關閉</button>
+  <div class="section-title">
+    <span>十四張站 綠5 公車動態</span>
+    <span id="busUpdateLabel" style="font-size: 0.75rem;"></span>
+  </div>
+  <div class="dir-tabs">
+    <button class="dir-tab active" data-dir="0">去程 (往大崎腳)</button>
+    <button class="dir-tab" data-dir="1">返程 (往中正環河路口)</button>
+  </div>
+  <div class="bus-list" id="busListContainer">
+    <div style="color: var(--muted); font-size: 0.85rem; text-align: center; padding: 10px;">
+      尚未載入公車資料
+    </div>
+  </div>
+
+  <div class="status-bar" id="statusBar"></div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h2>⚙️ 參數與 TDX API 設定</h2>
+      <div class="hint">
+        本工具使用交通部官方 <b>TDX 運輸資料平臺</b> 抓取北捷紅/綠線、新北環狀線與綠5公車即時動態。<br/>
+        請至 <a href="https://tdx.transportdata.tw/" target="_blank">tdx.transportdata.tw</a> 免費註冊會員，在「會員中心 → API金鑰」取得 Client ID 與 Client Secret（僅儲存在您的瀏覽器本機）。
       </div>
 
-      <!-- Editable Walking & Ride Durations -->
-      <div class="space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300">各段步行與行車時間 (分鐘)</h3>
-          <button id="btnResetDefaults" class="text-sm font-semibold text-emerald-400 hover:underline">恢復預設值</button>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-          <label class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-col gap-1.5">
-            <span class="text-slate-300 font-medium">1. 辦公室 → 台大醫院月台</span>
-            <input type="number" step="0.5" min="0" max="30" id="cfgWalkOffice" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-base text-white font-bold tabular-nums focus:outline-none focus:border-emerald-500">
-          </label>
-          <label class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-col gap-1.5">
-            <span class="text-slate-300 font-medium">2. 中正紀念堂 紅→綠 轉乘</span>
-            <input type="number" step="0.5" min="0" max="15" id="cfgWalkCks" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-base text-white font-bold tabular-nums focus:outline-none focus:border-emerald-500">
-          </label>
-          <label class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-col gap-1.5">
-            <span class="text-slate-300 font-medium">3. 大坪林 綠→環狀 轉乘</span>
-            <input type="number" step="0.5" min="0" max="20" id="cfgWalkDapinglin" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-base text-white font-bold tabular-nums focus:outline-none focus:border-emerald-500">
-          </label>
-          <label class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-col gap-1.5">
-            <span class="text-slate-300 font-medium">4. 十四張出站 → 綠5站牌</span>
-            <input type="number" step="0.5" min="0" max="20" id="cfgWalkBusStop" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-base text-white font-bold tabular-nums focus:outline-none focus:border-emerald-500">
-          </label>
-          <label class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-col gap-1.5">
-            <span class="text-slate-300 font-medium">中正紀念堂 → 大坪林 行車</span>
-            <input type="number" step="1" min="8" max="25" id="cfgRideGreen" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-base text-white font-bold tabular-nums focus:outline-none focus:border-emerald-500">
-          </label>
-          <label class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-col gap-1.5">
-            <span class="text-slate-300 font-medium">抵達站牌最低緩衝 (分鐘)</span>
-            <input type="number" step="0.5" min="0" max="10" id="cfgBufferMin" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-base text-white font-bold tabular-nums focus:outline-none focus:border-emerald-500">
-          </label>
-        </div>
+      <div class="field">
+        <label>TDX Client ID</label>
+        <input type="text" id="cfgClientId" placeholder="例如：yourname-xxxxxxxx-xxxx-xxxx" />
+      </div>
+      <div class="field">
+        <label>TDX Client Secret</label>
+        <input type="password" id="cfgClientSecret" placeholder="輸入 Client Secret" />
       </div>
 
-      <!-- TDX API Integration Section -->
-      <div class="space-y-3 pt-3 border-t border-slate-800">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-bold uppercase tracking-wider text-emerald-400">TDX 即時捷運 / 公車 API 串接</h3>
-          <span id="tdxStatusPill" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-medium">未設定金鑰 (模擬模式)</span>
+      <div class="section-title" style="margin-top: 14px;">步行與乘車時間 (分鐘)</div>
+      <div class="grid-2">
+        <div class="field">
+          <label>辦公室 → 台大醫院月台</label>
+          <input type="number" id="cfgWalkOffice" min="0" max="30" step="0.5" />
         </div>
-        <p class="text-sm text-slate-300 leading-relaxed">
-          輸入您在 <a href="https://tdx.transportdata.tw/" target="_blank" class="text-emerald-400 underline font-semibold">TDX 運輸資料流通服務平台</a> 申請的 Client ID 與 Secret，即可直接抓取<strong>北捷綠線 (G08 中正紀念堂)</strong>、<strong>新北環狀線 (Y07 大坪林)</strong> 與<strong>新北市公車「綠5」</strong>即時到站動態。金鑰僅儲存於您的瀏覽器本機。
-        </p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-base">
-          <input type="text" id="tdxClientId" placeholder="TDX Client ID" class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-          <input type="password" id="tdxClientSecret" placeholder="TDX Client Secret" class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+        <div class="field">
+          <label>中正紀念堂轉乘 (紅→綠)</label>
+          <input type="number" id="cfgWalkCks" min="0" max="20" step="0.5" />
         </div>
-        <div class="flex items-center gap-2.5">
-          <button id="btnSaveTdx" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-sm transition shadow-md">
-            儲存並連線抓取 TDX 即時資料
-          </button>
-          <button id="btnClearTdx" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">
-            清除
-          </button>
+        <div class="field">
+          <label>大坪林轉乘 (綠→環狀)</label>
+          <input type="number" id="cfgWalkDpl" min="0" max="20" step="0.5" />
         </div>
-        <div id="tdxDebugLog" class="hidden text-xs font-mono bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-300 whitespace-pre-wrap leading-relaxed"></div>
-      </div>
-    </section>
-
-    <!-- Start Point Quick Toggle -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-2 grid grid-cols-2 gap-2 shadow-md">
-      <button id="modePlatform" class="py-3 px-3 rounded-xl text-sm sm:text-base font-bold transition flex items-center justify-center gap-2 bg-mrtRed text-white shadow">
-        <span class="w-2.5 h-2.5 rounded-full bg-white shrink-0"></span>
-        <span>剛上台大醫院紅線</span>
-      </button>
-      <button id="modeOffice" class="py-3 px-3 rounded-xl text-sm sm:text-base font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:text-white">
-        <span>🏢 離開辦公室 (+<span id="labelOfficeMins">5</span>分)</span>
-      </button>
-    </section>
-
-    <!-- HERO VERDICT CARD -->
-    <section id="verdictCard" class="rounded-3xl p-5 sm:p-6 border transition-all duration-300 shadow-2xl relative overflow-hidden bg-gradient-to-br from-emerald-950/90 via-slate-900 to-slate-900 border-emerald-500/40">
-      <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide uppercase mb-2.5" id="verdictBadge">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-            <span>計算中...</span>
-          </div>
-          <h2 id="verdictTitle" class="text-2xl sm:text-3xl font-black tracking-tight text-white leading-snug">
-            正在推算轉乘班次...
-          </h2>
-          <p id="verdictSubtitle" class="text-sm sm:text-base text-slate-200 mt-2 leading-relaxed">
-            根據即時綠線與環狀線接駁班次計算中
-          </p>
+        <div class="field">
+          <label>十四張出站 → 綠5站牌</label>
+          <input type="number" id="cfgWalkSsz" min="0" max="20" step="0.5" />
         </div>
-
-        <!-- Countdown Margin Box -->
-        <div id="marginBox" class="shrink-0 rounded-2xl bg-slate-950/85 border border-slate-800 px-3.5 py-3 text-center min-w-[100px]">
-          <div class="text-xs font-bold text-slate-300 uppercase">站牌緩衝</div>
-          <div id="marginValue" class="text-3xl sm:text-4xl font-black tabular-nums text-emerald-400 mt-1">--</div>
-          <div class="text-xs font-semibold text-slate-300 mt-0.5">分鐘</div>
+        <div class="field">
+          <label>紅線車程 (台大醫院→中正)</label>
+          <input type="number" id="cfgRideRed" min="1" max="15" step="0.5" />
+        </div>
+        <div class="field">
+          <label>綠線車程 (中正→大坪林)</label>
+          <input type="number" id="cfgRideGreen" min="5" max="30" step="0.5" />
+        </div>
+        <div class="field">
+          <label>環狀線車程 (大坪林→十四張)</label>
+          <input type="number" id="cfgRideYellow" min="1" max="10" step="0.5" />
+        </div>
+        <div class="field">
+          <label>可接受等公車上限 (分)</label>
+          <input type="number" id="cfgMaxBusWait" min="1" max="30" step="1" />
         </div>
       </div>
 
-      <!-- Key Milestones Summary Bar -->
-      <div class="mt-5 pt-4 border-t border-slate-800/80 grid grid-cols-3 gap-2 text-center">
-        <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/70">
-          <div class="text-xs text-slate-300 font-medium">抵十四張月台</div>
-          <div id="summaryShisizhangTime" class="text-lg sm:text-xl font-black text-white tabular-nums mt-1">--:--</div>
-        </div>
-        <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/70">
-          <div class="text-xs text-slate-300 font-medium">走到綠5站牌</div>
-          <div id="summaryBusStopTime" class="text-lg sm:text-xl font-black text-amber-300 tabular-nums mt-1">--:--</div>
-        </div>
-        <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/70">
-          <div class="text-xs text-slate-300 font-medium">目標綠5進站</div>
-          <div id="summaryTargetBusTime" class="text-lg sm:text-xl font-black text-emerald-400 tabular-nums mt-1">--:--</div>
-        </div>
+      <div class="modal-actions">
+        <button class="icon-btn" id="closeSettingsBtn">取消</button>
+        <button class="primary-btn" style="flex: 0; padding: 10px 20px;" id="saveSettingsBtn">儲存</button>
       </div>
-
-      <!-- Upcoming Green 5 Buses Strip -->
-      <div class="mt-4 bg-slate-950/75 rounded-2xl p-3.5 border border-slate-800/80">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <span class="text-sm font-bold text-slate-200 flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-xs font-black">綠5</span>
-            <span>十四張站牌 近期班次</span>
-          </span>
-          <div class="flex items-center gap-1.5">
-            <span class="text-xs text-slate-300 mr-0.5">微調首班:</span>
-            <button onclick="adjustSchedule('bus', -60)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs flex items-center justify-center active:scale-95">-1m</button>
-            <button onclick="adjustSchedule('bus', 60)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs flex items-center justify-center active:scale-95">+1m</button>
-          </div>
-        </div>
-        <div id="busListContainer" class="grid grid-cols-3 gap-2">
-          <!-- Populated dynamically -->
-        </div>
-      </div>
-    </section>
-
-    <!-- STEP-BY-STEP CASCADE TIMELINE -->
-    <section class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-2">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
-        <div>
-          <h3 class="text-lg font-bold text-white">逐段轉乘與實際候車明細</h3>
-          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">自動比對「抵達月台時刻」與「下班車發車時刻」</p>
-        </div>
-        <span id="totalDurationBadge" class="text-sm font-bold px-3 py-1.5 rounded-xl bg-slate-800 text-slate-100 tabular-nums">
-          總耗時 -- 分
-        </span>
-      </div>
-
-      <!-- Timeline Container -->
-      <div id="timelineContainer" class="space-y-0">
-        <!-- Rendered by JS -->
-      </div>
-    </section>
-
-    <!-- Technical Explanation Note -->
-    <section class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4 sm:p-5 text-sm text-slate-300 space-y-2.5 leading-relaxed">
-      <div class="font-bold text-base text-white flex items-center gap-2">
-        <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <span>計算邏輯與即時班次推估說明</span>
-      </div>
-      <ul class="list-disc pl-5 space-y-1.5 text-sm">
-        <li><strong>級聯式轉乘演算法 (Cascade Transfer)：</strong>不同於靜態地圖只加總平均等車時間，本工具會先算出您<strong>實際走到綠線月台的時刻</strong>，再從「中正紀念堂往新店方向」即時列車序列中，挑出第一班發車時間 ≥ 您抵達月台時間的列車，精準計入實際月台等待秒數。</li>
-        <li><strong>環狀線與綠5雙重驗證：</strong>大坪林站轉乘（預留 5 分鐘跨站步行）亦採用相同邏輯抓取環狀線「往新北產業園區方向」下一班車；最終在十四張站加上 5 分鐘出站步行，與「綠5」即時進站動態比對。</li>
-        <li><strong>手動微調功能：</strong>若您在月台看到電子看板顯示的時間略有誤差，可直接點擊各卡片旁的 <code class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-100 font-bold">-1 分</code> / <code class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-100 font-bold">+1 分</code> 按鈕即時重算。</li>
-      </ul>
-    </section>
-
-  </main>
+    </div>
+  </div>
 
   <script>
-    /**
-     * ============================================================================
-     * 十四張轉乘綠5即時推估助手 (Cascade Transit & Transfer Estimator)
-     * ============================================================================
-     * Core Logic:
-     * 1. Tracks live wall-clock time (`now`).
-     * 2. Maintains upcoming train/bus arrival timestamps (in epoch ms) for:
-     *    - Green Line at Chiang Kai-Shek Memorial Hall (G08, towards Xindian)
-     *    - Circular Line at Dapinglin (Y07, towards New Taipei Industrial Park)
-     *    - Bus 綠5 at Shisizhang MRT Bus Stop (十四張站)
-     * 3. Data source supports both TDX Official Open Data API (OAuth2 + LiveBoard/ETA)
-     *    and an intelligent time-of-day headway simulator (peak/off-peak/night).
-     */
-
-    // Default user-specified durations (in minutes)
-    const DEFAULT_CONFIG = {
-      walkOfficeToNtuHospital: 5, // 辦公室 -> 台大醫院站月台
-      rideRedNtuToCks: 2,         // 台大醫院 -> 中正紀念堂 (Red Line)
-      walkCksTransfer: 1,         // 中正紀念堂月台轉換 (Red -> Green)
-      rideGreenCksToDapinglin: 15,// 中正紀念堂 -> 大坪林 (Green Line)
-      walkDapinglinTransfer: 5,   // 大坪林月台轉換 (Green -> Yellow Circular)
-      rideYellowDapinglinToShisizhang: 3, // 大坪林 -> 十四張 (Circular Line)
-      walkShisizhangToBusStop: 5, // 十四張出站 -> 綠5公車站牌
-      minBufferAtBusStop: 1.5,    // 抵達站牌後建議最低緩衝 (加上5分步行共約6.5~8分)
+    const DEFAULT_CFG = {
+      clientId: "",
+      clientSecret: "",
+      walkOffice: 5,
+      walkCks: 1,
+      walkDpl: 5,
+      walkSsz: 5,
+      rideRed: 2,
+      rideGreen: 12,
+      rideYellow: 2,
+      maxBusWait: 8,
+      busDir: 0
     };
 
-    // Application State
-    let state = {
-      startFromOffice: false, // false = 剛上台大醫院紅線 (T0 = Now), true = 剛離開辦公室 (+5m)
-      config: { ...DEFAULT_CONFIG },
-      tdx: {
-        clientId: '',
-        clientSecret: '',
-        accessToken: null,
-        tokenExpiry: 0,
-        isLive: false,
-        lastFetchTime: null,
-      },
-      // Upcoming departure/arrival epoch timestamps (ms)
-      schedules: {
-        greenCks: [],       // 綠線中正紀念堂(往新店) 列車離站時間戳陣列
-        yellowDapinglin: [],// 環狀線大坪林(往新北產業園區) 列車離站時間戳陣列
-        green5Bus: [],      // 綠5公車 抵達十四張站牌時間戳陣列
-      }
-    };
+    let cfg = { ...DEFAULT_CFG, ...JSON.parse(localStorage.getItem("green5_cfg") || "{}") };
+    let currentMode = "ntuh"; // "office" | "ntuh" | "cks" | "dpl" | "ssz"
+    let lastResult = null;
+    let cachedToken = null;
+    let tokenExpiry = 0;
 
-    // ----------------------------------------------------------------------------
-    // 1. Initialization & Persistence
-    // ----------------------------------------------------------------------------
-    function loadSavedState() {
-      try {
-        const savedCfg = localStorage.getItem('szz_g5_config');
-        if (savedCfg) {
-          state.config = { ...DEFAULT_CONFIG, ...JSON.parse(savedCfg) };
+    // UI Elements
+    const verdictEl = document.getElementById("verdictContainer");
+    const timelineEl = document.getElementById("timelineContainer");
+    const busListEl = document.getElementById("busListContainer");
+    const totalTimeBadge = document.getElementById("totalTimeBadge");
+    const busUpdateLabel = document.getElementById("busUpdateLabel");
+    const statusBar = document.getElementById("statusBar");
+    const settingsModal = document.getElementById("settingsModal");
+
+    // Mode switch (checkpoint buttons)
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentMode = btn.dataset.mode;
+
+        const hasTdx = Boolean(cfg.clientId && cfg.clientSecret);
+        const isStale = !lastResult || (Date.now() - lastResult.raw.now.getTime() > 30000);
+        if (hasTdx && (isStale || lastResult.isDemo)) {
+          runLiveCheck();
+        } else if (lastResult) {
+          recomputeFromRaw(lastResult.raw, lastResult.isDemo);
         }
-        const savedTdx = localStorage.getItem('szz_g5_tdx');
-        if (savedTdx) {
-          const parsed = JSON.parse(savedTdx);
-          state.tdx.clientId = parsed.clientId || '';
-          state.tdx.clientSecret = parsed.clientSecret || '';
+      });
+    });
+
+    // Bus direction tabs
+    document.querySelectorAll(".dir-tab").forEach(tab => {
+      if (Number(tab.dataset.dir) === cfg.busDir) {
+        document.querySelectorAll(".dir-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+      }
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".dir-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        cfg.busDir = Number(tab.dataset.dir);
+        saveCfg();
+        if (lastResult) {
+          recomputeFromRaw(lastResult.raw, lastResult.isDemo);
         }
-      } catch (e) {
-        console.warn('Failed to load localStorage settings:', e);
-      }
-      syncConfigInputs();
+      });
+    });
+
+    // Settings modal
+    function openSettings() {
+      document.getElementById("cfgClientId").value = cfg.clientId;
+      document.getElementById("cfgClientSecret").value = cfg.clientSecret;
+      document.getElementById("cfgWalkOffice").value = cfg.walkOffice;
+      document.getElementById("cfgWalkCks").value = cfg.walkCks;
+      document.getElementById("cfgWalkDpl").value = cfg.walkDpl;
+      document.getElementById("cfgWalkSsz").value = cfg.walkSsz;
+      document.getElementById("cfgRideRed").value = cfg.rideRed;
+      document.getElementById("cfgRideGreen").value = cfg.rideGreen;
+      document.getElementById("cfgRideYellow").value = cfg.rideYellow;
+      document.getElementById("cfgMaxBusWait").value = cfg.maxBusWait;
+      settingsModal.classList.add("open");
+    }
+    function saveCfg() {
+      localStorage.setItem("green5_cfg", JSON.stringify(cfg));
+    }
+    document.getElementById("openSettingsBtn").addEventListener("click", openSettings);
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => settingsModal.classList.remove("open"));
+    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+      cfg.clientId = document.getElementById("cfgClientId").value.trim();
+      cfg.clientSecret = document.getElementById("cfgClientSecret").value.trim();
+      cfg.walkOffice = parseFloat(document.getElementById("cfgWalkOffice").value) || 5;
+      cfg.walkCks = parseFloat(document.getElementById("cfgWalkCks").value) || 1;
+      cfg.walkDpl = parseFloat(document.getElementById("cfgWalkDpl").value) || 5;
+      cfg.walkSsz = parseFloat(document.getElementById("cfgWalkSsz").value) || 5;
+      cfg.rideRed = parseFloat(document.getElementById("cfgRideRed").value) || 2;
+      cfg.rideGreen = parseFloat(document.getElementById("cfgRideGreen").value) || 12;
+      cfg.rideYellow = parseFloat(document.getElementById("cfgRideYellow").value) || 2;
+      cfg.maxBusWait = parseFloat(document.getElementById("cfgMaxBusWait").value) || 8;
+      cachedToken = null;
+      saveCfg();
+      settingsModal.classList.remove("open");
+      if (lastResult) recomputeFromRaw(lastResult.raw, lastResult.isDemo);
+    });
+
+    // Helper: format HH:MM
+    function fmtTime(date) {
+      return date.toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false });
+    }
+    function addMins(date, mins) {
+      return new Date(date.getTime() + mins * 60000);
     }
 
-    function saveConfig() {
-      try {
-        localStorage.setItem('szz_g5_config', JSON.stringify(state.config));
-      } catch (e) {
-        console.warn('Failed to save config:', e);
+    // TDX Auth
+    async function getTdxToken() {
+      if (!cfg.clientId || !cfg.clientSecret) {
+        throw new Error("尚未設定 TDX Client ID / Secret，請點右上角「設定 / TDX」填入，或先使用「模擬測試」。");
       }
-    }
-
-    function syncConfigInputs() {
-      document.getElementById('cfgWalkOffice').value = state.config.walkOfficeToNtuHospital;
-      document.getElementById('cfgWalkCks').value = state.config.walkCksTransfer;
-      document.getElementById('cfgWalkDapinglin').value = state.config.walkDapinglinTransfer;
-      document.getElementById('cfgWalkBusStop').value = state.config.walkShisizhangToBusStop;
-      document.getElementById('cfgRideGreen').value = state.config.rideGreenCksToDapinglin;
-      document.getElementById('cfgBufferMin').value = state.config.minBufferAtBusStop;
-      document.getElementById('labelOfficeMins').textContent = state.config.walkOfficeToNtuHospital;
-
-      document.getElementById('tdxClientId').value = state.tdx.clientId;
-      document.getElementById('tdxClientSecret').value = state.tdx.clientSecret;
-    }
-
-    // ----------------------------------------------------------------------------
-    // 2. Smart Schedule Generator (Realistic Taipei Metro & Bus Headways)
-    // ----------------------------------------------------------------------------
-    function getHeadwayMinutes(nowDate) {
-      const hour = nowDate.getHours();
-      const day = nowDate.getDay(); // 0 = Sun, 6 = Sat
-      const isWeekend = (day === 0 || day === 6);
-
-      if (isWeekend) {
-        if (hour >= 23 || hour < 6) return { green: 12, yellow: 12, bus: 30 };
-        return { green: 6, yellow: 8, bus: 20 };
+      if (cachedToken && Date.now() < tokenExpiry - 60000) {
+        return cachedToken;
       }
-
-      // Weekday peak hours: 07:00-09:30 & 17:00-19:30
-      const isMorningPeak = (hour >= 7 && hour <= 9);
-      const isEveningPeak = (hour >= 17 && hour <= 19);
-      const isLateNight = (hour >= 23 || hour < 6);
-
-      if (isMorningPeak || isEveningPeak) {
-        return { green: 4, yellow: 5, bus: 12 }; // 尖峰班距
-      } else if (isLateNight) {
-        return { green: 12, yellow: 12, bus: 30 }; // 深夜班距
-      } else {
-        return { green: 6, yellow: 8, bus: 18 }; // 離峰班距
-      }
-    }
-
-    /**
-     * Generates realistic future train/bus timestamps anchored to a deterministic
-     * pseudo-random phase offset so refreshing within the same minute stays consistent,
-     * while ticking smoothly second-by-second.
-     */
-    function generateSimulatedSchedules(nowMs = Date.now()) {
-      const nowDate = new Date(nowMs);
-      const headways = getHeadwayMinutes(nowDate);
-
-      // Deterministic seed based on current hour block so schedules feel stable & real
-      const hourSeed = nowDate.getFullYear() * 10000 + (nowDate.getMonth() + 1) * 100 + nowDate.getDate() * 10 + nowDate.getHours();
-      const greenOffsetSec = ((hourSeed * 37) % (headways.green * 60));
-      const yellowOffsetSec = ((hourSeed * 73) % (headways.yellow * 60));
-      const busOffsetSec = ((hourSeed * 19) % (headways.bus * 60));
-
-      const buildSeries = (headwayMin, offsetSec, count = 8) => {
-        const headwayMs = headwayMin * 60 * 1000;
-        const startOfHourMs = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate(), nowDate.getHours(), 0, 0).getTime();
-        let firstArrival = startOfHourMs + offsetSec * 1000;
-        while (firstArrival < nowMs - 15000) {
-          firstArrival += headwayMs;
-        }
-        const list = [];
-        for (let i = 0; i < count; i++) {
-          list.push(firstArrival + i * headwayMs);
-        }
-        return list;
-      };
-
-      state.schedules.greenCks = buildSeries(headways.green, greenOffsetSec, 8);
-      state.schedules.yellowDapinglin = buildSeries(headways.yellow, yellowOffsetSec, 8);
-      state.schedules.green5Bus = buildSeries(headways.bus, busOffsetSec, 6);
-      state.tdx.isLive = false;
-      updateDataSourceUI();
-    }
-
-    // ----------------------------------------------------------------------------
-    // 3. TDX Official Open Data API Integration (TRTC + NTMC + NewTaipei Bus)
-    // ----------------------------------------------------------------------------
-    async function fetchTdxAccessToken() {
-      const { clientId, clientSecret } = state.tdx;
-      if (!clientId || !clientSecret) throw new Error('請輸入 TDX Client ID 與 Client Secret');
-
-      if (state.tdx.accessToken && Date.now() < state.tdx.tokenExpiry - 60000) {
-        return state.tdx.accessToken;
-      }
-
-      const tokenUrl = 'https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token';
       const body = new URLSearchParams({
-        grant_type: 'client_credentials',
-        client_id: clientId,
-        client_secret: clientSecret
+        grant_type: "client_credentials",
+        client_id: cfg.clientId,
+        client_secret: cfg.clientSecret
       });
-
-      const res = await fetch(tokenUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString()
+      const res = await fetch("https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body
       });
-
       if (!res.ok) {
-        throw new Error(`TDX 驗證失敗 (HTTP ${res.status})，請確認金鑰是否正確`);
+        throw new Error(`TDX 驗證失敗 (${res.status})，請檢查 Client ID / Secret 是否正確。`);
       }
-
       const data = await res.json();
-      state.tdx.accessToken = data.access_token;
-      state.tdx.tokenExpiry = Date.now() + (data.expires_in || 86400) * 1000;
-      return state.tdx.accessToken;
+      cachedToken = data.access_token;
+      tokenExpiry = Date.now() + (data.expires_in || 3600) * 1000;
+      return cachedToken;
     }
 
-    async function fetchLiveTdxData() {
-      const debugEl = document.getElementById('tdxDebugLog');
-      debugEl.classList.remove('hidden');
-      debugEl.textContent = '⏳ 正在向 TDX 取得 OAuth2 Token...';
+    async function tdxGet(url, token) {
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }
+      });
+      if (!res.ok) throw new Error(`TDX API 錯誤 (${res.status}): ${url}`);
+      return res.json();
+    }
 
-      try {
-        const token = await fetchTdxAccessToken();
-        const headers = {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
+    // Extract upcoming minutes from TDX StationTimeTable for a given HH:MM now
+    function parseTimetableUpcomingMins(timetables, now) {
+      const nowMins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+      const results = [];
+      for (const tt of timetables || []) {
+        for (const t of tt.Timetables || []) {
+          const dep = t.DepartureTime || t.ArrivalTime;
+          if (!dep) continue;
+          const [hh, mm] = dep.split(":").map(Number);
+          let m = hh * 60 + mm;
+          if (m < nowMins - 60) m += 1440; // past midnight
+          const diff = m - nowMins;
+          if (diff >= 0 && diff <= 90) {
+            results.push(diff);
+          }
+        }
+      }
+      return [...new Set(results.map(x => Math.round(x * 10) / 10))].sort((a, b) => a - b);
+    }
+
+    // Find next train departing >= arrivalOffsetMins
+    function findNextDeparture(arrivalOffsetMins, liveMinsList, timetableMinsList, fallbackHeadway) {
+      // 1. Check live board first (exact real-time trains)
+      const liveSorted = (liveMinsList || []).filter(m => m >= arrivalOffsetMins).sort((a, b) => a - b);
+      if (liveSorted.length > 0) {
+        const dep = liveSorted[0];
+        return {
+          depOffset: dep,
+          waitMins: Math.max(0, dep - arrivalOffsetMins),
+          source: "live",
+          note: `即時看板下一班 (${dep.toFixed(1)} 分後)`
         };
-
-        debugEl.textContent = '⏳ 正在抓取北捷綠線(G08)、環狀線(Y07)與新北綠5公車即時動態...';
-
-        // 1. TRTC LiveBoard at G08 (中正紀念堂)
-        const trtcUrl = `https://tdx.transportdata.tw/api/basic/v2/Rail/Metro/LiveBoard/TRTC?$filter=StationID eq 'G08'&$format=JSON`;
-        // 2. NTMC (New Taipei Metro Circular Line) LiveBoard at Y07 (大坪林)
-        const ntmcUrl = `https://tdx.transportdata.tw/api/basic/v2/Rail/Metro/LiveBoard/NTMC?$filter=StationID eq 'Y07'&$format=JSON`;
-        // 3. New Taipei City Bus ETA for route 綠5
-        const busUrl = `https://tdx.transportdata.tw/api/basic/v2/Bus/EstimatedTimeOfArrival/City/NewTaipei/${encodeURIComponent('綠5')}?$format=JSON`;
-
-        const [trtcRes, ntmcRes, busRes] = await Promise.all([
-          fetch(trtcUrl, { headers }),
-          fetch(ntmcUrl, { headers }),
-          fetch(busUrl, { headers })
-        ]);
-
-        if (!trtcRes.ok || !ntmcRes.ok || !busRes.ok) {
-          throw new Error(`API 回應異常 (TRTC:${trtcRes.status}, NTMC:${ntmcRes.status}, Bus:${busRes.status})`);
-        }
-
-        const [trtcData, ntmcData, busData] = await Promise.all([
-          trtcRes.json(),
-          ntmcRes.json(),
-          busRes.json()
-        ]);
-
-        const nowMs = Date.now();
-        const headways = getHeadwayMinutes(new Date(nowMs));
-
-        // Parse Green Line (towards Xindian 新店 / 台電大樓)
-        const greenTrains = trtcData
-          .filter(item => item.DestinationStationName?.Zh_tw?.includes('新店') || item.DestinationStationName?.Zh_tw?.includes('台電'))
-          .map(item => nowMs + (item.EstimateTime ?? 0) * 1000)
-          .sort((a, b) => a - b);
-
-        // Extrapolate subsequent trains using headway so future transfer window is covered
-        if (greenTrains.length > 0) {
-          while (greenTrains.length < 8) {
-            greenTrains.push(greenTrains[greenTrains.length - 1] + headways.green * 60000);
-          }
-          state.schedules.greenCks = greenTrains;
-        }
-
-        // Parse Circular Line (towards New Taipei Industrial Park 新北產業園區)
-        const yellowTrains = ntmcData
-          .filter(item => item.DestinationStationName?.Zh_tw?.includes('新北產業園區'))
-          .map(item => nowMs + (item.EstimateTime ?? 0) * 1000)
-          .sort((a, b) => a - b);
-
-        if (yellowTrains.length > 0) {
-          while (yellowTrains.length < 8) {
-            yellowTrains.push(yellowTrains[yellowTrains.length - 1] + headways.yellow * 60000);
-          }
-          state.schedules.yellowDapinglin = yellowTrains;
-        }
-
-        // Parse Bus 綠5 at 十四張 (StopName contains 十四張)
-        const shisizhangBuses = busData
-          .filter(item => item.StopName?.Zh_tw?.includes('十四張') && typeof item.EstimateTime === 'number')
-          .map(item => nowMs + item.EstimateTime * 1000)
-          .sort((a, b) => a - b);
-
-        if (shisizhangBuses.length > 0) {
-          // Deduplicate close timestamps (e.g. different directions if any, pick earliest per headway)
-          const uniqueBuses = [];
-          for (const t of shisizhangBuses) {
-            if (uniqueBuses.length === 0 || t - uniqueBuses[uniqueBuses.length - 1] > 180000) {
-              uniqueBuses.push(t);
-            }
-          }
-          while (uniqueBuses.length < 5) {
-            uniqueBuses.push(uniqueBuses[uniqueBuses.length - 1] + headways.bus * 60000);
-          }
-          state.schedules.green5Bus = uniqueBuses;
-        }
-
-        state.tdx.isLive = true;
-        state.tdx.lastFetchTime = nowMs;
-        updateDataSourceUI();
-        debugEl.textContent = `✅ TDX 即時資料更新成功 (${formatTime(nowMs)})！\n綠線捕捉 ${greenTrains.length} 班、環狀線 ${yellowTrains.length} 班、綠5公車 ${shisizhangBuses.length} 筆動態。`;
-        showToast('✅ 已同步 TDX 台北捷運、新北環狀線與綠5公車即時動態！');
-        recalculateAndRender();
-      } catch (err) {
-        console.error('TDX fetch error:', err);
-        state.tdx.isLive = false;
-        updateDataSourceUI();
-        debugEl.textContent = `⚠️ TDX 連線失敗：${err.message}\n已自動切換回「智慧班距模擬模式」，您仍可正常推算或手動微調時間。`;
-        showToast('⚠️ TDX 抓取失敗，已自動切換為智慧時刻表模擬模式');
       }
+
+      // 2. Check station timetable (great for Circular Line Y07 terminus 20+ mins ahead)
+      const ttSorted = (timetableMinsList || []).filter(m => m >= arrivalOffsetMins).sort((a, b) => a - b);
+      if (ttSorted.length > 0) {
+        const dep = ttSorted[0];
+        return {
+          depOffset: dep,
+          waitMins: Math.max(0, dep - arrivalOffsetMins),
+          source: "timetable",
+          note: `官方時刻表班次 (${dep.toFixed(1)} 分後)`
+        };
+      }
+
+      // 3. Extrapolate from latest live train + headway
+      if (liveMinsList && liveMinsList.length > 0) {
+        const latestLive = Math.max(...liveMinsList);
+        let next = latestLive;
+        while (next < arrivalOffsetMins) {
+          next += fallbackHeadway;
+        }
+        return {
+          depOffset: next,
+          waitMins: Math.max(0, next - arrivalOffsetMins),
+          source: "extrapolated",
+          note: `依即時列車 (${latestLive.toFixed(1)}分後) + 班距 ${fallbackHeadway} 分推估`
+        };
+      }
+
+      // 4. Fallback average wait (half headway)
+      const avgWait = fallbackHeadway / 2;
+      return {
+        depOffset: arrivalOffsetMins + avgWait,
+        waitMins: avgWait,
+        source: "estimated",
+        note: `無即時資料，以平均候車 ${avgWait.toFixed(1)} 分估算`
+      };
     }
 
-    function updateDataSourceUI() {
-      const badge = document.getElementById('dataSourceBadge');
-      const pill = document.getElementById('tdxStatusPill');
-      if (state.tdx.isLive) {
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span> TDX 即時動態連線中`;
-        badge.className = 'inline-flex items-center gap-1.5 text-sky-400 font-bold';
-        pill.textContent = 'TDX 即時連線中';
-        pill.className = 'text-xs px-2.5 py-1 rounded-full bg-sky-950 text-sky-300 border border-sky-700 font-semibold';
-      } else {
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> 智慧班距即時推估`;
-        badge.className = 'inline-flex items-center gap-1.5 text-emerald-400 font-semibold';
-        pill.textContent = state.tdx.clientId ? '已存金鑰 (待連線/模擬中)' : '模擬模式 (無需金鑰)';
-        pill.className = 'text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-medium';
-      }
-    }
+    // Fetch live data from TDX
+    async function fetchLiveTdxData() {
+      const token = await getTdxToken();
+      const now = new Date();
+      const isPeak = (now.getHours() >= 7 && now.getHours() < 9) || (now.getHours() >= 17 && now.getHours() < 20);
 
-    // ----------------------------------------------------------------------------
-    // 4. Manual Fine-Tuning (Adjust +/- 1 min on any leg's schedule)
-    // ----------------------------------------------------------------------------
-    window.adjustSchedule = function(target, deltaSeconds) {
-      const deltaMs = deltaSeconds * 1000;
-      if (target === 'green') {
-        state.schedules.greenCks = state.schedules.greenCks.map(t => t + deltaMs);
-      } else if (target === 'yellow') {
-        state.schedules.yellowDapinglin = state.schedules.yellowDapinglin.map(t => t + deltaMs);
-      } else if (target === 'bus') {
-        state.schedules.green5Bus = state.schedules.green5Bus.map(t => t + deltaMs);
-      }
-      recalculateAndRender();
-    };
+      // Parallel fetch:
+      // 1. TRTC LiveBoard for R09 (台大醫院) & G10 (中正紀念堂)
+      // 2. NTMC (or TRTC) LiveBoard & StationTimeTable for Y07 (大坪林 環狀線)
+      // 3. NewTaipei Bus 綠5 EstimatedTimeOfArrival
+      const [trtcLive, ntmcLive, ntmcTT, busEta] = await Promise.all([
+        tdxGet("https://tdx.transportdata.tw/api/basic/v2/Rail/Metro/LiveBoard/TRTC?$filter=StationID eq 'R09' or StationID eq 'G10'&$format=JSON", token).catch(() => []),
+        tdxGet("https://tdx.transportdata.tw/api/basic/v2/Rail/Metro/LiveBoard/NTMC?$filter=StationID eq 'Y07'&$format=JSON", token).catch(() => []),
+        tdxGet("https://tdx.transportdata.tw/api/basic/v2/Rail/Metro/StationTimeTable/NTMC?$filter=StationID eq 'Y07'&$format=JSON", token).catch(() => []),
+        tdxGet("https://tdx.transportdata.tw/api/basic/v2/Bus/EstimatedTimeOfArrival/City/NewTaipei/綠5?$format=JSON", token).catch(() => [])
+      ]);
 
-    // ----------------------------------------------------------------------------
-    // 5. Core Cascade Transfer Calculation Engine
-    // ----------------------------------------------------------------------------
-    function calculateCascadeJourney(nowMs) {
-      const cfg = state.config;
-      const MIN_MS = 60 * 1000;
+      // Parse Red Line R09 southbound (towards 象山 R02 or 大安 R05)
+      const redLiveMins = (trtcLive || [])
+        .filter(x => x.StationID === "R09" && ["R02", "R05"].includes(x.DestinationStationID) && x.EstimateTime != null)
+        .map(x => x.EstimateTime / 60);
 
-      // Step 0: Starting timestamp T0 (Now, or Now + Office walk)
-      const officeWalkMs = state.startFromOffice ? cfg.walkOfficeToNtuHospital * MIN_MS : 0;
-      const tBoardRed = nowMs + officeWalkMs; // 上台大醫院紅線時間
+      // Parse Green Line G10 southbound (MUST go to 新店 G01 to reach 大坪林 G04!)
+      const greenLiveMins = (trtcLive || [])
+        .filter(x => x.StationID === "G10" && x.DestinationStationID === "G01" && x.EstimateTime != null)
+        .map(x => x.EstimateTime / 60);
 
-      // Step 1: Red Line ride to 中正紀念堂 + platform transfer walk
-      const tArriveCksRed = tBoardRed + cfg.rideRedNtuToCks * MIN_MS;
-      const tReadyCksGreen = tArriveCksRed + cfg.walkCksTransfer * MIN_MS;
+      // Parse Circular Line Y07 (towards 新北產業園區 Y20)
+      const yellowLiveMins = (ntmcLive || [])
+        .filter(x => x.StationID === "Y07" && x.EstimateTime != null)
+        .map(x => x.EstimateTime / 60);
 
-      // Find first Green Line train departing >= tReadyCksGreen (allow 10s grace for doors)
-      const nextGreenTrain = state.schedules.greenCks.find(t => t >= tReadyCksGreen - 10000)
-        || (tReadyCksGreen + 4 * MIN_MS);
-      const waitGreenMs = Math.max(0, nextGreenTrain - tReadyCksGreen);
-      const tBoardGreen = tReadyCksGreen + waitGreenMs;
+      const yellowTtMins = parseTimetableUpcomingMins(ntmcTT, now);
 
-      // Step 2: Green Line ride to 大坪林 + station transfer walk to Circular Line
-      const tArriveDapinglinGreen = tBoardGreen + cfg.rideGreenCksToDapinglin * MIN_MS;
-      const tReadyDapinglinYellow = tArriveDapinglinGreen + cfg.walkDapinglinTransfer * MIN_MS;
-
-      // Find first Circular Line train departing >= tReadyDapinglinYellow
-      const nextYellowTrain = state.schedules.yellowDapinglin.find(t => t >= tReadyDapinglinYellow - 10000)
-        || (tReadyDapinglinYellow + 5 * MIN_MS);
-      const waitYellowMs = Math.max(0, nextYellowTrain - tReadyDapinglinYellow);
-      const tBoardYellow = tReadyDapinglinYellow + waitYellowMs;
-
-      // Step 3: Circular Line ride to 十四張站 + walk to 綠5 bus stop
-      const tArriveShisizhang = tBoardYellow + cfg.rideYellowDapinglinToShisizhang * MIN_MS;
-      const tArriveBusStop = tArriveShisizhang + cfg.walkShisizhangToBusStop * MIN_MS;
-
-      // Step 4: Evaluate upcoming 綠5 buses against tArriveBusStop
-      // Also check if there's a bus departing *before* tArriveBusStop (i.e. missed by a few mins)
-      const upcomingBuses = state.schedules.green5Bus.filter(t => t >= nowMs - 30000);
-      const catchableBus = upcomingBuses.find(t => t >= tArriveBusStop);
-      const missedBus = [...upcomingBuses].reverse().find(t => t < tArriveBusStop && (tArriveBusStop - t) <= 10 * MIN_MS);
-
-      const targetBus = catchableBus || upcomingBuses[0] || (tArriveBusStop + 10 * MIN_MS);
-      const marginMs = targetBus - tArriveBusStop; // Buffer after arriving at bus stop
-      const gapFromMrtExitMs = targetBus - tArriveShisizhang; // Total gap from exiting 十四張 train (user mentioned ~8 mins!)
+      // Parse Bus 綠5 at stops containing 十四張
+      const busStops = (busEta || [])
+        .filter(x => x.StopName && x.StopName.Zh_tw && x.StopName.Zh_tw.includes("十四張"))
+        .map(x => ({
+          direction: x.Direction, // 0: 去程, 1: 返程
+          stopName: x.StopName.Zh_tw,
+          estimateMins: x.EstimateTime != null ? x.EstimateTime / 60 : null,
+          nextBusTime: x.NextBusTime || null,
+          stopStatus: x.StopStatus // 0:正常, 1:尚未發車, 2:交管不停靠, 3:末班車已過, 4:今日未營運
+        }));
 
       return {
-        nowMs,
-        officeWalkMs,
-        tBoardRed,
-        tArriveCksRed,
-        tReadyCksGreen,
-        nextGreenTrain,
-        waitGreenMs,
-        tBoardGreen,
-        tArriveDapinglinGreen,
-        tReadyDapinglinYellow,
-        nextYellowTrain,
-        waitYellowMs,
-        tBoardYellow,
-        tArriveShisizhang,
-        tArriveBusStop,
-        upcomingBuses,
-        catchableBus,
-        missedBus,
-        targetBus,
-        marginMs,
-        gapFromMrtExitMs,
-        totalDurationMs: targetBus - nowMs
+        now,
+        isPeak,
+        redLiveMins,
+        greenLiveMins,
+        yellowLiveMins,
+        yellowTtMins,
+        busStops
       };
     }
 
-    // ----------------------------------------------------------------------------
-    // 6. Formatting Helpers
-    // ----------------------------------------------------------------------------
-    function formatTime(epochMs) {
-      const d = new Date(epochMs);
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mm = String(d.getMinutes()).padStart(2, '0');
-      return `${hh}:${mm}`;
+    // Generate realistic demo data
+    function generateDemoData() {
+      const now = new Date();
+      const isPeak = (now.getHours() >= 17 && now.getHours() < 20);
+      return {
+        now,
+        isPeak,
+        redLiveMins: [1.5, 6.5],
+        greenLiveMins: [5.0, 11.0], // e.g., arrive at CKS at +3 min, next green is at +5 min -> +2 min wait!
+        yellowLiveMins: [3.0, 9.0],
+        yellowTtMins: [3, 9, 15, 21, 27, 33, 39, 45],
+        busStops: [
+          { direction: 0, stopName: "捷運十四張站", estimateMins: 37, nextBusTime: null, stopStatus: 0 },
+          { direction: 0, stopName: "捷運十四張站 (下班預估)", estimateMins: 52, nextBusTime: null, stopStatus: 0 },
+          { direction: 1, stopName: "捷運十四張站", estimateMins: 28, nextBusTime: null, stopStatus: 0 },
+          { direction: 1, stopName: "捷運十四張站 (下班預估)", estimateMins: 43, nextBusTime: null, stopStatus: 0 }
+        ]
+      };
     }
 
-    function formatTimeWithSec(epochMs) {
-      const d = new Date(epochMs);
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mm = String(d.getMinutes()).padStart(2, '0');
-      const ss = String(d.getSeconds()).padStart(2, '0');
-      return `${hh}:${mm}:${ss}`;
-    }
-
-    function formatMins(ms) {
-      const mins = ms / 60000;
-      if (Math.abs(mins) < 0.1) return '0';
-      return Number.isInteger(mins) ? `${mins}` : mins.toFixed(1);
-    }
-
-    function formatCountdown(targetMs, baseMs) {
-      const diffSec = Math.round((targetMs - baseMs) / 1000);
-      if (diffSec <= 0) return '即將進站';
-      const m = Math.floor(diffSec / 60);
-      const s = diffSec % 60;
-      if (m === 0) return `${s}秒`;
-      return `${m}分${String(s).padStart(2, '0')}秒`;
-    }
-
-    // ----------------------------------------------------------------------------
-    // 7. Render UI
-    // ----------------------------------------------------------------------------
-    function recalculateAndRender() {
-      const nowMs = Date.now();
-
-      // Ensure schedules always have future entries as time passes
-      if (
-        state.schedules.greenCks.length === 0 ||
-        state.schedules.greenCks[state.schedules.greenCks.length - 1] < nowMs + 30 * 60000
-      ) {
-        generateSimulatedSchedules(nowMs);
-      }
-
-      document.getElementById('liveClock').textContent = formatTimeWithSec(nowMs);
-
-      const plan = calculateCascadeJourney(nowMs);
-      const marginMins = plan.marginMs / 60000;
-      const gapFromExitMins = plan.gapFromMrtExitMs / 60000;
-      const minRequiredBuffer = state.config.minBufferAtBusStop;
-
-      // Update Summary Times
-      document.getElementById('summaryShisizhangTime').textContent = formatTime(plan.tArriveShisizhang);
-      document.getElementById('summaryBusStopTime').textContent = formatTime(plan.tArriveBusStop);
-      document.getElementById('summaryTargetBusTime').textContent = formatTime(plan.targetBus);
-      document.getElementById('totalDurationBadge').textContent = `全程含轉乘約 ${Math.round((plan.tArriveBusStop - nowMs) / 60000)} 分到站牌`;
-
-      // Update Hero Verdict Card Styling & Copy
-      const verdictCard = document.getElementById('verdictCard');
-      const verdictBadge = document.getElementById('verdictBadge');
-      const verdictTitle = document.getElementById('verdictTitle');
-      const verdictSubtitle = document.getElementById('verdictSubtitle');
-      const marginValue = document.getElementById('marginValue');
-
-      marginValue.textContent = (marginMins >= 0 ? '+' : '') + marginMins.toFixed(1);
-
-      if (marginMins >= minRequiredBuffer && marginMins <= 12) {
-        // IDEAL CATCHABLE WINDOW!
-        verdictCard.className = 'rounded-3xl p-5 sm:p-6 border transition-all duration-300 shadow-2xl relative overflow-hidden bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-900 border-emerald-500/50';
-        verdictBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide uppercase mb-2.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-        verdictBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span><span>推薦轉乘綠5 • 班次銜接剛好</span>`;
-        verdictTitle.textContent = `趕得上 ${formatTime(plan.targetBus)} 的綠5！`;
-        verdictSubtitle.innerHTML = `十四張下車時距離公車進站還有 <strong class="text-emerald-300 font-extrabold">${gapFromExitMins.toFixed(1)} 分鐘</strong>（扣掉步行 ${state.config.walkShisizhangToBusStop} 分後，站牌從容等 <strong class="text-emerald-300 font-extrabold">${marginMins.toFixed(1)} 分鐘</strong>）。`;
-        marginValue.className = 'text-3xl sm:text-4xl font-black tabular-nums text-emerald-400 mt-1';
-      } else if (marginMins >= 0 && marginMins < minRequiredBuffer) {
-        // TIGHT / BRISK WALK NEEDED
-        verdictCard.className = 'rounded-3xl p-5 sm:p-6 border transition-all duration-300 shadow-2xl relative overflow-hidden bg-gradient-to-br from-amber-950/90 via-slate-900 to-slate-900 border-amber-500/50';
-        verdictBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide uppercase mb-2.5 bg-amber-500/20 text-amber-300 border border-amber-500/30';
-        verdictBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span><span>極限邊緣 • 出站需快步走</span>`;
-        verdictTitle.textContent = `拼一下可趕上 ${formatTime(plan.targetBus)} 綠5`;
-        verdictSubtitle.innerHTML = `十四張下車距公車僅 <strong class="text-amber-300 font-extrabold">${gapFromExitMins.toFixed(1)} 分鐘</strong>（站牌緩衝僅 <strong class="text-amber-300 font-extrabold">${marginMins.toFixed(1)} 分鐘</strong>），建議站大坪林與十四張車門近出口位置！`;
-        marginValue.className = 'text-3xl sm:text-4xl font-black tabular-nums text-amber-400 mt-1';
-      } else {
-        // LONG WAIT AT BUS STOP (> 12 mins wait for next bus)
-        const missedNote = plan.missedBus
-          ? `前一班 ${formatTime(plan.missedBus)} 綠5會早 <strong class="text-rose-300 font-extrabold">${((plan.tArriveBusStop - plan.missedBus) / 60000).toFixed(1)} 分鐘</strong>開走，`
-          : '';
-        verdictCard.className = 'rounded-3xl p-5 sm:p-6 border transition-all duration-300 shadow-2xl relative overflow-hidden bg-gradient-to-br from-rose-950/80 via-slate-900 to-slate-900 border-rose-500/40';
-        verdictBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide uppercase mb-2.5 bg-rose-500/20 text-rose-300 border border-rose-500/30';
-        verdictBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span><span>站牌需久候 • 建議斟酌轉乘</span>`;
-        verdictTitle.textContent = `下班綠5要等到 ${formatTime(plan.targetBus)}`;
-        verdictSubtitle.innerHTML = `${missedNote}走到站牌後還需乾等 <strong class="text-rose-300 font-extrabold">${marginMins.toFixed(1)} 分鐘</strong>，可考慮改搭計程車或於大坪林轉乘其他路線。`;
-        marginValue.className = 'text-3xl sm:text-4xl font-black tabular-nums text-rose-400 mt-1';
-      }
-
-      // Render Upcoming Bus 綠5 Cards
-      const busContainer = document.getElementById('busListContainer');
-      const displayBuses = plan.upcomingBuses.slice(0, 3);
-      busContainer.innerHTML = displayBuses.map((busTime, idx) => {
-        const diffFromStopMins = (busTime - plan.tArriveBusStop) / 60000;
-        const isCatchable = diffFromStopMins >= 0;
-        const isSelectedTarget = busTime === plan.targetBus;
-
-        let cardStyle = 'bg-slate-900/90 border-slate-800 text-slate-300';
-        let statusText = `早走 ${Math.abs(diffFromStopMins).toFixed(1)} 分`;
-        let statusColor = 'text-rose-400 font-semibold';
-
-        if (isSelectedTarget && diffFromStopMins >= minRequiredBuffer && diffFromStopMins <= 12) {
-          cardStyle = 'bg-emerald-950/75 border-emerald-500/60 text-white ring-1 ring-emerald-500/30';
-          statusText = `到站等 ${diffFromStopMins.toFixed(1)} 分`;
-          statusColor = 'text-emerald-300 font-bold';
-        } else if (isSelectedTarget && diffFromStopMins >= 0) {
-          cardStyle = 'bg-amber-950/55 border-amber-500/50 text-white';
-          statusText = `到站等 ${diffFromStopMins.toFixed(1)} 分`;
-          statusColor = 'text-amber-300 font-bold';
-        } else if (isCatchable) {
-          cardStyle = 'bg-slate-900 border-slate-700/80 text-slate-100';
-          statusText = `備選 (+${diffFromStopMins.toFixed(0)}分)`;
-          statusColor = 'text-slate-300 font-medium';
-        }
-
-        return `
-          <div class="rounded-xl p-2.5 border ${cardStyle} flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs text-slate-300 font-medium">班次 ${idx + 1}</span>
-              <span class="text-xs font-mono text-slate-300">${formatCountdown(busTime, nowMs)}</span>
-            </div>
-            <div class="text-lg sm:text-xl font-black tabular-nums mt-1">${formatTime(busTime)}</div>
-            <div class="text-xs ${statusColor} mt-1 leading-tight">${statusText}</div>
-          </div>
-        `;
-      }).join('');
-
-      // Render Step-by-Step Timeline
-      renderTimeline(plan, nowMs);
-    }
-
-    function renderTimeline(plan, nowMs) {
-      const cfg = state.config;
-      const container = document.getElementById('timelineContainer');
-
+    function recomputeFromRaw(raw, isDemo) {
+      lastResult = { raw, isDemo };
+      const now = raw.now;
+      let t = 0; // elapsed minutes from now
       const steps = [];
 
-      // Optional Office Walk Leg
-      if (state.startFromOffice) {
+      const redHeadway = raw.isPeak ? 4 : 6;
+      const greenHeadway = raw.isPeak ? 5 : 7;
+      const yellowHeadway = raw.isPeak ? 5 : 8;
+
+      const stageOrder = ["office", "ntuh", "cks", "dpl", "ssz"];
+      const startIdx = stageOrder.indexOf(currentMode);
+
+      // Stage 0: Office -> 台大醫院站 (紅線 R09)
+      if (startIdx === 0) {
         steps.push({
-          time: formatTime(nowMs),
-          title: '離開辦公室 → 步行至台大醫院站月台',
-          badgeText: `步行 ${cfg.walkOfficeToNtuHospital} 分`,
-          badgeClass: 'bg-slate-800 text-slate-300',
-          lineColor: 'bg-slate-600',
-          dotColor: 'bg-slate-400',
-          detail: `預計 ${formatTime(plan.tBoardRed)} 抵達紅線月台並上車`,
-          adjustKey: null
+          time: fmtTime(addMins(now, t)),
+          type: "walk",
+          title: "離開辦公室 → 台大醫院站月台",
+          detail: `步行 ${cfg.walkOffice} 分鐘`
         });
+        t += cfg.walkOffice;
+
+        const redNext = findNextDeparture(t, raw.redLiveMins, [], redHeadway);
+        steps.push({
+          time: fmtTime(addMins(now, t)),
+          type: "red",
+          badge: { text: "紅線 R09", cls: "red" },
+          srcBadge: redNext.source === "live" ? "即時" : "推估",
+          title: "台大醫院站 上車 (往象山)",
+          detail: `等車 <span class="wait-highlight">+${redNext.waitMins.toFixed(1)} 分</span> (${redNext.note})，行車 ${cfg.rideRed} 分`
+        });
+        t = redNext.depOffset + cfg.rideRed;
       }
 
-      // Leg 1: Red Line 台大醫院 -> 中正紀念堂
+      // Stage 1: 台大醫院 (剛上紅線 R09) -> 中正紀念堂
+      if (startIdx === 1) {
+        steps.push({
+          time: fmtTime(addMins(now, t)),
+          type: "red",
+          badge: { text: "紅線 R09", cls: "red" },
+          title: "台大醫院站 剛上車 (往象山)",
+          detail: `行車 ${cfg.rideRed} 分鐘抵達中正紀念堂`
+        });
+        t += cfg.rideRed;
+      }
+
+      // Transfer at 中正紀念堂 (Red -> Green) if coming from office or ntuh
+      if (startIdx <= 1) {
+        steps.push({
+          time: fmtTime(addMins(now, t)),
+          type: "walk",
+          title: "中正紀念堂站 轉乘 (紅線 → 綠線)",
+          detail: `月台轉換步行 ${cfg.walkCks} 分鐘`
+        });
+        t += cfg.walkCks;
+      }
+
+      // Stage 2: 中正紀念堂 (綠線 G10) -> 大坪林
+      if (startIdx <= 2) {
+        const greenNext = findNextDeparture(t, raw.greenLiveMins, [], greenHeadway);
+        steps.push({
+          time: fmtTime(addMins(now, t)),
+          type: "green",
+          badge: { text: "綠線 G10", cls: "green" },
+          srcBadge: greenNext.source === "live" ? "即時" : "推估",
+          title: startIdx === 2 ? "中正紀念堂站 綠線月台出發 (往新店)" : "中正紀念堂站 搭綠線 (往新店)",
+          detail: `等車 <span class="wait-highlight">+${greenNext.waitMins.toFixed(1)} 分</span> (${greenNext.note})，行車 ${cfg.rideGreen} 分`
+        });
+        t = greenNext.depOffset + cfg.rideGreen;
+
+        steps.push({
+          time: fmtTime(addMins(now, t)),
+          type: "walk",
+          title: "大坪林站 轉乘 (綠線 → 環狀線)",
+          detail: `月台轉換步行 ${cfg.walkDpl} 分鐘`
+        });
+        t += cfg.walkDpl;
+      }
+
+      // Stage 3: 大坪林 (環狀線 Y07) -> 十四張
+      if (startIdx <= 3) {
+        const yellowNext = findNextDeparture(t, raw.yellowLiveMins, raw.yellowTtMins, yellowHeadway);
+        steps.push({
+          time: fmtTime(addMins(now, t)),
+          type: "yellow",
+          badge: { text: "環狀線 Y07", cls: "yellow" },
+          srcBadge: yellowNext.source === "live" ? "即時" : (yellowNext.source === "timetable" ? "時刻表" : "推估"),
+          title: startIdx === 3 ? "大坪林站 環狀線月台出發 (往新北產業園區)" : "大坪林站 搭環狀線 (往新北產業園區)",
+          detail: `等車 <span class="wait-highlight">+${yellowNext.waitMins.toFixed(1)} 分</span> (${yellowNext.note})，行車 ${cfg.rideYellow} 分`
+        });
+        t = yellowNext.depOffset + cfg.rideYellow;
+      }
+
+      // Stage 4: 十四張站出站 -> 綠5公車站牌
       steps.push({
-        time: formatTime(plan.tBoardRed),
-        title: '淡水信義線 (紅線)：台大醫院 → 中正紀念堂',
-        badgeText: `行車 ${cfg.rideRedNtuToCks} 分 + 轉乘 ${cfg.walkCksTransfer} 分`,
-        badgeClass: 'bg-mrtRed/20 text-rose-300 border border-mrtRed/40',
-        lineColor: 'bg-mrtRed',
-        dotColor: 'bg-mrtRed',
-        detail: `${formatTime(plan.tArriveCksRed)} 抵達中正紀念堂，${formatTime(plan.tReadyCksGreen)} 走到綠線月台`,
-        adjustKey: null
+        time: fmtTime(addMins(now, t)),
+        type: "walk",
+        title: startIdx === 4 ? "十四張站 剛下車出站 → 綠5公車站牌" : "十四張站出站 → 綠5公車站牌",
+        detail: `步行 ${cfg.walkSsz} 分鐘`
+      });
+      t += cfg.walkSsz;
+
+      const arrivalAtBusStop = addMins(now, t);
+      steps.push({
+        time: fmtTime(arrivalAtBusStop),
+        type: "bus",
+        badge: { text: "綠5 站牌", cls: "bus" },
+        title: "抵達 捷運十四張站 公車站牌",
+        detail: `總耗時約 ${t.toFixed(1)} 分鐘`
       });
 
-      // Leg 2: Green Line Wait + Ride 中正紀念堂 -> 大坪林
-      const waitGreenMins = (plan.waitGreenMs / 60000).toFixed(1);
-      steps.push({
-        time: formatTime(plan.tBoardGreen),
-        title: '松山新店線 (綠線)：中正紀念堂 → 大坪林',
-        badgeText: plan.waitGreenMs > 15000 ? `實際等車 +${waitGreenMins} 分` : '無縫接軌 0 分等待',
-        badgeClass: plan.waitGreenMs > 180000
-          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-          : 'bg-mrtGreen/20 text-emerald-300 border border-mrtGreen/40',
-        lineColor: 'bg-mrtGreen',
-        dotColor: 'bg-mrtGreen',
-        detail: `銜接 ${formatTime(plan.nextGreenTrain)} 往新店列車（距現在 ${formatCountdown(plan.nextGreenTrain, nowMs)}），行車 ${cfg.rideGreenCksToDapinglin} 分後於 ${formatTime(plan.tArriveDapinglinGreen)} 抵大坪林`,
-        adjustKey: 'green',
-        adjustLabel: '微調綠線'
-      });
+      renderTimeline(steps, t);
+      renderBusAndVerdict(raw, t, arrivalAtBusStop, isDemo);
+    }
 
-      // Leg 3: 大坪林 Transfer Walk + Circular Line Wait + Ride -> 十四張
-      const waitYellowMins = (plan.waitYellowMs / 60000).toFixed(1);
-      steps.push({
-        time: formatTime(plan.tBoardYellow),
-        title: '新北環狀線 (黃線)：大坪林 → 十四張站',
-        badgeText: `跨站步行 ${cfg.walkDapinglinTransfer} 分 • 等車 +${waitYellowMins} 分`,
-        badgeClass: plan.waitYellowMs > 240000
-          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-          : 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/40',
-        lineColor: 'bg-mrtYellow',
-        dotColor: 'bg-mrtYellow',
-        detail: `${formatTime(plan.tReadyDapinglinYellow)} 走到環狀線月台，搭 ${formatTime(plan.nextYellowTrain)} 班車（距現在 ${formatCountdown(plan.nextYellowTrain, nowMs)}），行車 ${cfg.rideYellowDapinglinToShisizhang} 分後於 ${formatTime(plan.tArriveShisizhang)} 抵十四張`,
-        adjustKey: 'yellow',
-        adjustLabel: '微調環狀線'
-      });
+    function renderTimeline(steps, totalMins) {
+      totalTimeBadge.textContent = `總耗時 ${totalMins.toFixed(1)} 分`;
+      timelineEl.innerHTML = steps.map(s => `
+        <div class="step">
+          <div class="step-time">${s.time}</div>
+          <div class="step-dot-col">
+            <div class="dot ${s.type}"></div>
+            <div class="line"></div>
+          </div>
+          <div class="step-content">
+            <h3>
+              ${s.badge ? `<span class="badge ${s.badge.cls}">${s.badge.text}</span>` : ""}
+              ${s.title}
+              ${s.srcBadge ? `<span class="badge ${s.srcBadge === "即時" ? "live" : "est"}">${s.srcBadge}</span>` : ""}
+            </h3>
+            <div class="step-detail">${s.detail}</div>
+          </div>
+        </div>
+      `).join("");
+    }
 
-      // Leg 4: 十四張出站步行 -> 綠5公車站牌
-      steps.push({
-        time: formatTime(plan.tArriveBusStop),
-        title: '出站步行至「捷運十四張站」綠5公車站牌',
-        badgeText: `出站步行 ${cfg.walkShisizhangToBusStop} 分`,
-        badgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40',
-        lineColor: 'bg-transparent',
-        dotColor: 'bg-emerald-400',
-        detail: `目標綠5於 ${formatTime(plan.targetBus)} 進站（下車後總間隔 ${(plan.gapFromMrtExitMs / 60000).toFixed(1)} 分，站牌實際緩衝 ${(plan.marginMs / 60000).toFixed(1)} 分）`,
-        adjustKey: null
-      });
+    function renderBusAndVerdict(raw, totalMins, arrivalAtBusStop, isDemo) {
+      const dirBuses = (raw.busStops || []).filter(b => b.direction === cfg.busDir);
+      const dirLabel = cfg.busDir === 0 ? "去程 (往大崎腳)" : "返程 (往中正環河路口)";
+      busUpdateLabel.textContent = isDemo ? "模擬資料" : `更新於 ${fmtTime(raw.now)}`;
 
-      container.innerHTML = steps.map((step, index) => {
-        const isLast = index === steps.length - 1;
-        return `
-          <div class="relative flex gap-3 pb-4 ${isLast ? 'pb-1' : ''}">
-            <!-- Left Time Column -->
-            <div class="w-14 shrink-0 text-right pt-1">
-              <span class="text-sm sm:text-base font-extrabold tabular-nums text-white">${step.time}</span>
-            </div>
+      // Convert NextBusTime to estimateMins if EstimateTime is null
+      const normalized = dirBuses.map(b => {
+        let eta = b.estimateMins;
+        let label = "";
+        if (eta != null) {
+          label = `${Math.round(eta)} 分後到站`;
+        } else if (b.nextBusTime) {
+          const nb = new Date(b.nextBusTime);
+          const diff = (nb - raw.now) / 60000;
+          if (!isNaN(diff) && diff >= 0) {
+            eta = diff;
+            label = `預計 ${fmtTime(nb)} 發車/到站`;
+          }
+        } else if (b.stopStatus === 3) {
+          label = "末班車已過";
+        } else if (b.stopStatus === 1) {
+          label = "尚未發車";
+        } else {
+          label = "無即時資訊";
+        }
+        return { ...b, eta, label };
+      }).sort((a, b) => (a.eta ?? 999) - (b.eta ?? 999));
 
-            <!-- Center Line & Dot -->
-            <div class="relative flex flex-col items-center">
-              <div class="w-3.5 h-3.5 rounded-full ${step.dotColor} ring-4 ring-slate-900 z-10 mt-1.5"></div>
-              ${!isLast ? `<div class="w-0.5 flex-1 ${step.lineColor} opacity-75 my-1"></div>` : ''}
-            </div>
+      // Find best catchable bus (eta >= totalMins)
+      const catchable = normalized.filter(b => b.eta != null && b.eta >= totalMins - 1);
+      const bestBus = catchable[0];
 
-            <!-- Right Content Card -->
-            <div class="flex-1 min-w-0 bg-slate-950/75 border border-slate-800/80 rounded-2xl p-3.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-sm sm:text-base font-bold text-white leading-snug">${step.title}</span>
-                <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${step.badgeClass} tabular-nums">
-                  ${step.badgeText}
-                </span>
-              </div>
-              <p class="text-sm text-slate-300 mt-2 leading-relaxed">${step.detail}</p>
-              ${step.adjustKey ? `
-                <div class="mt-2.5 pt-2.5 border-t border-slate-800/70 flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-xs text-slate-300">看板有落差？手動微調：</span>
-                  <div class="flex items-center gap-2">
-                    <button onclick="adjustSchedule('${step.adjustKey}', -60)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold active:scale-95">-1 分</button>
-                    <button onclick="adjustSchedule('${step.adjustKey}', 60)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold active:scale-95">+1 分</button>
-                  </div>
-                </div>
-              ` : ''}
+      if (bestBus) {
+        const gap = bestBus.eta - totalMins;
+        let cls = "ok";
+        let title = `🟢 可以搭綠5！(等車約 ${Math.max(0, gap).toFixed(1)} 分)`;
+        let sub = `您預計 ${fmtTime(arrivalAtBusStop)} 抵達十四張站牌，${dirLabel} 綠5 預計 ${fmtTime(addMins(raw.now, bestBus.eta))} 到站。`;
+
+        if (gap < 1.5) {
+          cls = "warn";
+          title = `🟡 有點趕！(緩衝僅 ${gap.toFixed(1)} 分)`;
+          sub = `公車可能剛好進站，建議加快轉乘步伐，或等下一班。`;
+        } else if (gap > cfg.maxBusWait) {
+          cls = "warn";
+          title = `🟡 趕得上，但需等車 ${gap.toFixed(1)} 分`;
+          sub = `超過您設定的理想等車時間 (${cfg.maxBusWait} 分)，您可考慮其他交通方式。`;
+        }
+
+        verdictEl.innerHTML = `
+          <div class="verdict-card ${cls}">
+            <div class="verdict-title">${title}</div>
+            <div class="verdict-sub">${sub}</div>
+            <div class="verdict-meta">
+              <span class="pill">到站牌：${fmtTime(arrivalAtBusStop)}</span>
+              <span class="pill">綠5到站：${fmtTime(addMins(raw.now, bestBus.eta))}</span>
+              ${isDemo ? `<span class="pill" style="color:#38bdf8;">模擬模式</span>` : ""}
             </div>
           </div>
         `;
-      }).join('');
-    }
-
-    // ----------------------------------------------------------------------------
-    // 8. Event Listeners & UI Controls
-    // ----------------------------------------------------------------------------
-    function showToast(msg) {
-      const banner = document.getElementById('toastBanner');
-      document.getElementById('toastMessage').textContent = msg;
-      banner.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => banner.classList.add('hidden'), 4500);
-    }
-
-    function bindEvents() {
-      // Mode toggles: Platform vs Leaving Office
-      const btnPlatform = document.getElementById('modePlatform');
-      const btnOffice = document.getElementById('modeOffice');
-
-      btnPlatform.addEventListener('click', () => {
-        state.startFromOffice = false;
-        btnPlatform.className = 'py-3 px-3 rounded-xl text-sm sm:text-base font-bold transition flex items-center justify-center gap-2 bg-mrtRed text-white shadow';
-        btnOffice.className = 'py-3 px-3 rounded-xl text-sm sm:text-base font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:text-white';
-        recalculateAndRender();
-      });
-
-      btnOffice.addEventListener('click', () => {
-        state.startFromOffice = true;
-        btnOffice.className = 'py-3 px-3 rounded-xl text-sm sm:text-base font-bold transition flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow';
-        btnPlatform.className = 'py-3 px-3 rounded-xl text-sm sm:text-base font-bold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white';
-        recalculateAndRender();
-      });
-
-      btnOffice.addEventListener('click', () => {
-        state.startFromOffice = true;
-        btnOffice.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow';
-        btnPlatform.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white';
-        recalculateAndRender();
-      });
-
-      // Settings Drawer Toggle
-      const settingsPanel = document.getElementById('settingsPanel');
-      document.getElementById('btnToggleSettings').addEventListener('click', () => {
-        settingsPanel.classList.toggle('hidden');
-      });
-      document.getElementById('btnCloseSettings').addEventListener('click', () => {
-        settingsPanel.classList.add('hidden');
-      });
-
-      // Editable Walking/Ride inputs
-      const inputMap = {
-        cfgWalkOffice: 'walkOfficeToNtuHospital',
-        cfgWalkCks: 'walkCksTransfer',
-        cfgWalkDapinglin: 'walkDapinglinTransfer',
-        cfgWalkBusStop: 'walkShisizhangToBusStop',
-        cfgRideGreen: 'rideGreenCksToDapinglin',
-        cfgBufferMin: 'minBufferAtBusStop',
-      };
-
-      Object.entries(inputMap).forEach(([elId, cfgKey]) => {
-        document.getElementById(elId).addEventListener('input', (e) => {
-          const val = parseFloat(e.target.value);
-          if (!isNaN(val) && val >= 0) {
-            state.config[cfgKey] = val;
-            document.getElementById('labelOfficeMins').textContent = state.config.walkOfficeToNtuHospital;
-            saveConfig();
-            recalculateAndRender();
-          }
-        });
-      });
-
-      document.getElementById('btnResetDefaults').addEventListener('click', () => {
-        state.config = { ...DEFAULT_CONFIG };
-        syncConfigInputs();
-        saveConfig();
-        recalculateAndRender();
-        showToast('已恢復預設步行與行車時間');
-      });
-
-      // Refresh button
-      document.getElementById('btnRefreshData').addEventListener('click', () => {
-        const icon = document.getElementById('refreshIcon');
-        icon.classList.add('animate-spin');
-        setTimeout(() => icon.classList.remove('animate-spin'), 600);
-
-        if (state.tdx.clientId && state.tdx.clientSecret) {
-          fetchLiveTdxData();
-        } else {
-          generateSimulatedSchedules(Date.now());
-          recalculateAndRender();
-          showToast('已重新同步最新模擬班次時刻');
-        }
-      });
-
-      // Save TDX Credentials
-      document.getElementById('btnSaveTdx').addEventListener('click', () => {
-        const clientId = document.getElementById('tdxClientId').value.trim();
-        const clientSecret = document.getElementById('tdxClientSecret').value.trim();
-        state.tdx.clientId = clientId;
-        state.tdx.clientSecret = clientSecret;
-        state.tdx.accessToken = null;
-        try {
-          localStorage.setItem('szz_g5_tdx', JSON.stringify({ clientId, clientSecret }));
-        } catch (e) {}
-
-        if (clientId && clientSecret) {
-          fetchLiveTdxData();
-        } else {
-          showToast('請同時填寫 Client ID 與 Client Secret');
-        }
-      });
-
-      // Clear TDX Credentials
-      document.getElementById('btnClearTdx').addEventListener('click', () => {
-        state.tdx.clientId = '';
-        state.tdx.clientSecret = '';
-        state.tdx.accessToken = null;
-        state.tdx.isLive = false;
-        localStorage.removeItem('szz_g5_tdx');
-        syncConfigInputs();
-        document.getElementById('tdxDebugLog').classList.add('hidden');
-        generateSimulatedSchedules(Date.now());
-        recalculateAndRender();
-        showToast('已清除 TDX 金鑰並切回模擬模式');
-      });
-    }
-
-    // ----------------------------------------------------------------------------
-    // 9. App Entry Point
-    // ----------------------------------------------------------------------------
-    window.addEventListener('DOMContentLoaded', () => {
-      loadSavedState();
-      bindEvents();
-
-      if (state.tdx.clientId && state.tdx.clientSecret) {
-        generateSimulatedSchedules(Date.now());
-        fetchLiveTdxData();
       } else {
-        generateSimulatedSchedules(Date.now());
+        verdictEl.innerHTML = `
+          <div class="verdict-card bad">
+            <div class="verdict-title">🔴 目前無可銜接的綠5班次</div>
+            <div class="verdict-sub">
+              您預計 ${fmtTime(arrivalAtBusStop)} (${totalMins.toFixed(1)} 分後) 抵達十四張站牌，目前 ${dirLabel} 尚無大於此時間的即時班次資訊（可能尚未發車或末班車已過）。
+            </div>
+            ${isDemo ? `<div class="verdict-meta"><span class="pill" style="color:#38bdf8;">模擬模式</span></div>` : ""}
+          </div>
+        `;
       }
 
-      recalculateAndRender();
+      if (normalized.length === 0) {
+        busListEl.innerHTML = `<div style="color: var(--muted); font-size: 0.85rem; text-align: center; padding: 10px;">查無「十四張」相關站牌資料</div>`;
+      } else {
+        busListEl.innerHTML = normalized.map(b => {
+          const isRec = bestBus && b === bestBus;
+          const gap = b.eta != null ? (b.eta - totalMins) : null;
+          let gapText = "";
+          if (gap != null) {
+            gapText = gap >= 0 ? `到站牌後等 ${gap.toFixed(1)} 分` : `提早 ${Math.abs(gap).toFixed(1)} 分開走`;
+          }
+          return `
+            <div class="bus-card ${isRec ? "recommended" : ""}">
+              <div>
+                <div class="bus-dir">${b.stopName} ${isRec ? "✅" : ""}</div>
+                <div class="bus-stop">${dirLabel}・${b.label}</div>
+              </div>
+              <div class="bus-eta">
+                <div class="mins">${b.eta != null ? `${Math.round(b.eta)} 分` : "--"}</div>
+                <div class="gap">${gapText}</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
 
-      // Update live countdowns every second
-      setInterval(recalculateAndRender, 1000);
+      statusBar.textContent = isDemo
+        ? "目前為模擬模式。請點右上角「設定 / TDX」填入免費 TDX 金鑰即可啟用即時資料。"
+        : "資料來源：交通部 TDX 運輸資料流通服務平臺 (TRTC / NTMC / 新北市公車)";
+    }
 
-      // Auto-refresh TDX live data every 45 seconds when TDX mode is active
-      setInterval(() => {
-        if (state.tdx.isLive && state.tdx.clientId && state.tdx.clientSecret) {
-          fetchLiveTdxData();
-        }
-      }, 45000);
+    // Live check helper
+    async function runLiveCheck() {
+      const btn = document.getElementById("checkBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ 抓取即時資料中...";
+      try {
+        const raw = await fetchLiveTdxData();
+        recomputeFromRaw(raw, false);
+      } catch (err) {
+        verdictEl.innerHTML = `
+          <div class="verdict-card bad">
+            <div class="verdict-title">⚠️ 無法取得即時資料</div>
+            <div class="verdict-sub">${err.message}</div>
+          </div>
+        `;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔄 即時計算 (TDX)";
+      }
+    }
+
+    // Button handlers
+    document.getElementById("checkBtn").addEventListener("click", runLiveCheck);
+
+    document.getElementById("demoBtn").addEventListener("click", () => {
+      const raw = generateDemoData();
+      recomputeFromRaw(raw, true);
     });
+
+    // Run demo on first load if no TDX key is set, so user sees how it works immediately
+    if (!cfg.clientId) {
+      recomputeFromRaw(generateDemoData(), true);
+    }
   </script>
 </body>
 </html>
